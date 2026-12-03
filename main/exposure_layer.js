@@ -12,8 +12,8 @@
  *   For every part island (in this order):
  *     1. skin areas (downskin has priority over upskin)
  *     2. contour insets, all measured from the island outline
- *     3. first border (+ blocked paths), following borders,
- *        fill contours
+ *     3. first border (+ blocked paths), surface passes,
+ *        following borders, fill contours
  *     4. hatch areas: downskin, upskin, volume (hull / core)
  *   Then solid support islands and open polylines.
  *   The order in which the vectors are CREATED here is not the order in
@@ -27,6 +27,8 @@
  *   - All contour rings are offsets of the island outline: first border
  *     (beam compensation), following borders, fill contours. The hatch
  *     area starts inside the innermost ring (hatch offset).
+ *     Surface passes lie on (or just inside) the first border and do
+ *     not move the other rings.
  *   - The hatch area is divided into downskin, upskin and volume. The
  *     downskin wins where an area is both: loose powder below is the
  *     bigger risk (melt pool sags into the powder), so its lower power
@@ -188,7 +190,7 @@ function add_hatch_split(a_ctx, a_result, a_hatch, a_split, a_ds, a_bsid, a_bsid
  * @param {Object} a_ctx     Layer context
  * @param {bsHatch} a_result Layer result (hatchResult)
  * @param {bsHatch} a_hatch  Contour ring (modified)
- * @param {Object} a_cfg   Contour settings (border_first / border_following / fill_contour)
+ * @param {Object} a_cfg   Contour settings (border_first / surface_pass / border_following / fill_contour)
  * @param {number} a_ring  Ring index (0 = outermost ring of this contour type)
  * @param {number} a_bsid     BSID of this contour type
  * @param {number} a_bsid_ds  Downskin BSID of this contour type
@@ -236,13 +238,15 @@ function emit_contour(a_ctx, a_result, a_hatch, a_cfg, a_ring, a_bsid, a_bsid_ds
  * change from layer to layer.
  * The hatch inset is never smaller than the inset of the first border
  * (0 if the first border is off), so the hatch stays inside the part.
+ * Surface passes start at the first border and take no space, so they
+ * do not change the other insets.
  * @param {Object} a_part  PartSettings
- * @return {{first:number, following:number[], fill:number[], hatch:number}}
+ * @return {{first:number, surface:number[], following:number[], fill:number[], hatch:number}}
  *         All values are inward offsets in mm from the island outline.
  */
 function compute_insets(a_part)
 {
-  let r_ins = { first: 0.0, following: [], fill: [], hatch: 0.0 };
+  let r_ins = { first: 0.0, surface: [], following: [], fill: [], hatch: 0.0 };
   let l_bf = a_part.border_first;
   let l_bo = a_part.border_following;
   let l_fc = a_part.fill_contour;
@@ -254,6 +258,13 @@ function compute_insets(a_part)
   r_ins.first = l_bf.enabled ? l_bf.beam_comp : 0.0;
   // l_innermost = inset of the innermost ring created so far.
   let l_innermost = r_ins.first;
+  // Surface passes: measured from the first border (or from the outline
+  // if the first border is off). They do not update l_innermost.
+  let l_sp = a_part.surface_pass;
+  if (l_sp.enabled)
+  {
+    for (let i = 0; i < l_sp.count; ++i) r_ins.surface.push(r_ins.first + l_sp.offset + i * l_sp.spacing);
+  }
   if (l_bo.enabled)
   {
     // Ring i (1-based): first_offset from the first border, then one
@@ -339,7 +350,7 @@ function process_first_border(a_ctx, a_island, a_result, a_insets, a_isl_info)
  * @param {Object} a_ctx       Layer context
  * @param {bsIsland} a_island  Part island (not modified)
  * @param {bsHatch} a_result   Layer result (hatchResult)
- * @param {Object} a_cfg       Contour settings (border_following or fill_contour)
+ * @param {Object} a_cfg       Contour settings (surface_pass, border_following or fill_contour)
  * @param {number[]} a_insets  Inset in mm of every ring (outer ring first)
  * @param {number} a_bsid      BSID of the rings
  * @param {number} a_bsid_ds   Downskin BSID of the rings
@@ -515,6 +526,10 @@ function process_part_island(a_ctx, a_island, a_result)
   // Creation order: outer contours first, hatches last. The exposure
   // order is set later by the sorting (scanning order per BSID).
   process_first_border(a_ctx, a_island, a_result, l_insets, l_isl_info);
+  // Surface passes follow the border splitting option: inside the
+  // downskin they get the downskin BSID, like the first border.
+  process_contour_rings(a_ctx, a_island, a_result, l_part.surface_pass, l_insets.surface,
+    BSID.surface_pass, BSID.surface_pass_ds, l_border_split, l_isl_info);
   process_contour_rings(a_ctx, a_island, a_result, l_part.border_following, l_insets.following,
     BSID.border_following, BSID.border_following_ds, l_border_split, l_isl_info);
   process_contour_rings(a_ctx, a_island, a_result, l_part.fill_contour, l_insets.fill,

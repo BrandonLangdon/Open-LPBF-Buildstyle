@@ -181,12 +181,13 @@ function read_platform()
  * The family of a BSID is defined in main/vector_types.js; a contour and
  * its downskin variant belong to the same family and share the settings.
  * @param {Object} a_part    PartSettings
- * @param {string} a_family  'border_first', 'border_following' or 'fill_contour'
+ * @param {string} a_family  'border_first', 'surface_pass', 'border_following' or 'fill_contour'
  * @return {Object|undefined} Contour settings, undefined for other families
  */
 function get_family_settings(a_part, a_family)
 {
   if (a_family === 'border_first') return a_part.border_first;
+  if (a_family === 'surface_pass') return a_part.surface_pass;
   if (a_family === 'border_following') return a_part.border_following;
   if (a_family === 'fill_contour') return a_part.fill_contour;
   return undefined;
@@ -217,8 +218,8 @@ function any_model_uses_history(a_models)
   {
     let l_m = a_models[i];
     if (!l_m) continue;
-    if (uses_history(l_m.part.border_first) || uses_history(l_m.part.border_following) ||
-        uses_history(l_m.part.fill_contour))
+    if (uses_history(l_m.part.border_first) || uses_history(l_m.part.surface_pass) ||
+        uses_history(l_m.part.border_following) || uses_history(l_m.part.fill_contour))
     {
       return true;
     }

@@ -24,6 +24,9 @@
  *                    smooth, dense side wall. The first border is shifted
  *                    inwards by the "beam compensation" (about the melt pool
  *                    radius), so the part does not come out too large.
+ *   Surface pass   : Extra pass along the outer surface (on or just inside
+ *                    the first border) with its own power and speed, e.g. a
+ *                    fast pass that re-melts and smooths the side wall.
  *   Hatch          : Parallel fill lines that melt the inside of an island.
  *                    Hatch distance = spacing between neighboring lines (mm).
  *                    The hatch angle is rotated from layer to layer (default

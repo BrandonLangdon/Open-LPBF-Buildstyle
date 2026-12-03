@@ -66,8 +66,9 @@ var CHILD_ID = FACTORY.CHILD_ID;
  * the parameter JSON files of the export.
  * 2: PlatformSettings got scanner_array and laser_assignment.
  * 3: PlatformSettings.laser_timing got min_jump_delay_us and jump_length_limit.
+ * 4: PartSettings got surface_pass.
  */
-var S_SETTINGS_VERSION = 3;
+var S_SETTINGS_VERSION = 4;
 
 /**
  * Project name and version of this build style. Defined once here and
@@ -194,6 +195,8 @@ exports.read_part_settings = function()
 
   let l_bf = G.border_first_group;
   let l_bf_children = read_contour_children(l_bf);
+  let l_sp = G.surface_pass_group;
+  let l_sp_children = read_contour_children(l_sp);
   let l_bo = G.border_following_group;
   let l_bo_children = read_contour_children(l_bo);
   let l_fc = G.fill_contour_group;
@@ -219,6 +222,17 @@ exports.read_part_settings = function()
       layer_skip: l_bf_children.layer_skip,
       stipple: l_bf_children.stipple,
       start_point: l_bf_children.start_point
+    },
+    surface_pass: {
+      enabled: l_sp.isGrpEnabled(),
+      count: l_sp.getParamVal('pass_count'),
+      offset: l_sp.getParamVal('pass_offset'),
+      spacing: l_sp.getParamVal('pass_spacing'),
+      alternate_per_layer: l_sp.getParamVal('alternate_per_layer'),
+      alternate_per_contour: l_sp.getParamVal('alternate_per_contour'),
+      layer_skip: l_sp_children.layer_skip,
+      stipple: l_sp_children.stipple,
+      start_point: l_sp_children.start_point
     },
     border_following: {
       enabled: l_bo.isGrpEnabled(),

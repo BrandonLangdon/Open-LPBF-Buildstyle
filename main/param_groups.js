@@ -159,6 +159,27 @@ FACTORY.add_real(border_first_group, text, 'blocked_path_min_length', 0.0, 10.0,
 FACTORY.add_bool(border_first_group, text, 'alternate_per_layer', true);
 add_contour_children(border_first_group);
 
+// 2b. Surface passes
+// Off by default. Extra passes along the outer surface of the part with
+// their own vector type (BSID 120, downskin 121), exposed after the
+// first border (scanning order). They take NO space: the following
+// borders, fill contours and the hatch keep their positions.
+// pass_count: number of passes.
+// pass_offset (mm): inward distance of the first pass from the first
+// border (0 = exactly on the first border; on the part outline if the
+// first border is off).
+// pass_spacing (mm): distance between two passes (0 = all passes on the
+// same path, so the surface is scanned several times).
+// Background: a fast pass re-melts only a thin layer at the surface and
+// can smooth the side wall, e.g. on electron beam machines.
+var surface_pass_group = FACTORY.create_top_level_group('grp_surface_pass', text, FLAGS.OPT_OFF);
+FACTORY.add_int(surface_pass_group, text, 'pass_count', 1, 20, 1, '');
+FACTORY.add_real(surface_pass_group, text, 'pass_offset', 0.0, 5.0, 0.0, 'unit_mm');
+FACTORY.add_real(surface_pass_group, text, 'pass_spacing', 0.0, 5.0, 0.0, 'unit_mm');
+FACTORY.add_bool(surface_pass_group, text, 'alternate_per_layer', true);
+FACTORY.add_bool(surface_pass_group, text, 'alternate_per_contour', false);
+add_contour_children(surface_pass_group);
+
 // 3. Following borders (2nd .. N-th border)
 // Off by default. first_offset: distance from the first border (mm),
 // following_offset: distance between two following borders (mm). An
@@ -371,6 +392,7 @@ FACTORY.add_bool(laser_assignment_group, text, 'swimlane_split_polylines', false
 
 exports.hull_core_group = hull_core_group;
 exports.border_first_group = border_first_group;
+exports.surface_pass_group = surface_pass_group;
 exports.border_following_group = border_following_group;
 exports.fill_contour_group = fill_contour_group;
 exports.hatching_group = hatching_group;
@@ -388,7 +410,7 @@ exports.laser_assignment_group = laser_assignment_group;
 
 /** All top-level groups. Declaration order = order in the user interface. */
 exports.ALL_TOP_LEVEL_GROUPS = Object.freeze([
-  hull_core_group, border_first_group, border_following_group, fill_contour_group,
+  hull_core_group, border_first_group, surface_pass_group, border_following_group, fill_contour_group,
   hatching_group, overhang_group, upskin_group, support_wall_group, support_solid_group,
   scanning_group,
   laser_timing_group, gas_flow_group, build_order_group, scanning_order_group,

@@ -9,6 +9,7 @@ A build style decides how the laser melts each layer of a part: which paths it s
 ## Features
 
 - **Contours**: first border with beam compensation, following borders, fill contours, contour direction and start point control, line stipple.
+- **Surface passes**: extra passes on (or just inside) the first border with their own power and speed, for example fast passes that smooth the side wall.
 - **Hatching**: meander, stripe, chess, hexagon and offset patterns, with hatch angle rotation from layer to layer (default +67°).
 - **Skin handling**: separate downskin and upskin areas with their own parameters.
 - **Hull and core**: outer shell and inner core with different hatching; the core can be exposed only every n-th layer.
@@ -63,10 +64,12 @@ Every vector carries a **BSID** (build style ID) that selects its laser paramete
 | 100 | First border | 500 | Volume hatch |
 | 101 | First border, downskin | 501 | Downskin hatch |
 | 110 | Blocked path | 510 | Core hatch |
-| 200 | Following borders | 520 | Upskin hatch |
-| 201 | Following borders, downskin | 600 | Open path of a part |
-| 300 | Fill contour | 700 | Wall support |
-| 301 | Fill contour, downskin | 710 | Solid support |
+| 120 | Surface pass | 520 | Upskin hatch |
+| 121 | Surface pass, downskin | 600 | Open path of a part |
+| 200 | Following borders | 700 | Wall support |
+| 201 | Following borders, downskin | 710 | Solid support |
+| 300 | Fill contour | | |
+| 301 | Fill contour, downskin | | |
 
 With laser assignment, the laser is encoded in the BSID: `(laser index + 1) * 1000 + BSID`. For example, 2500 is a volume hatch on the second laser.
 

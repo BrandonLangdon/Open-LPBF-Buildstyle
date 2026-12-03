@@ -18,8 +18,9 @@
  *     hatch, wall support, ...). Its number, the BSID, is written to
  *     every vector, and the machine selects the laser parameter set
  *     (power W, speed mm/s, focus mm) by this number.
- *   - Number ranges: 1xx first border, 2xx following borders, 3xx fill
- *     contours, 5xx hatches, 6xx open part paths, 7xx supports.
+ *   - Number ranges: 1xx first border, blocked paths and surface
+ *     passes, 2xx following borders, 3xx fill contours, 5xx hatches,
+ *     6xx open part paths, 7xx supports.
  *   - Why own types for downskin: above loose powder the heat cannot
  *     flow away into solid metal, so less energy per mm is used there
  *     (lower power and/or higher speed; compare 150 W / 600 mm/s with
@@ -27,6 +28,11 @@
  *   - Why different settings for core and hull: the core is hidden
  *     inside the part, so higher power and speed (faster build) are
  *     acceptable there.
+ *   - Surface passes (120, downskin 121): extra passes along the outer
+ *     surface, exposed after the first border with their own power and
+ *     speed, for example fast passes that re-melt only a thin layer to
+ *     smooth the side wall (common on electron beam machines). The
+ *     defaults equal the first border; raise the speed step by step.
  *   - All default values are generic starting points, not qualified
  *     parameters for a specific material or machine.
  *
@@ -62,7 +68,8 @@ var LASER_BSID = require('lib/multi_laser/laser_bsid.js');
  * Create one table entry (keeps the table below short and readable).
  * @param {string} a_key        Unique key (used in parameter ids, never rename)
  * @param {number} a_bsid       Vector type id
- * @param {string} a_family     Start point family ('border_first', 'border_following', 'fill_contour' or 'none')
+ * @param {string} a_family     Start point family ('border_first', 'surface_pass', 'border_following',
+ *                              'fill_contour' or 'none')
  *                              Contours of one family share the start point settings and
  *                              history; 'none' = no start point handling (hatches, supports, ...)
  * @param {boolean} a_is_ds     true for downskin variants
@@ -95,16 +102,19 @@ function make_entry(a_key, a_bsid, a_family, a_is_ds, a_power, a_speed, a_order,
 // - order: default scanning order. Supports (10, 20) first, so the part
 //   above has a base; then the hatches (30..50); then fill contours and
 //   borders from the inside to the outside (60..85), so the borders
-//   re-melt the ends of the hatch lines; open part paths last (90).
+//   re-melt the ends of the hatch lines; then the surface passes (86, 87)
+//   on top of the finished border; open part paths last (90).
 //   Downskin contours directly follow their normal type (80 -> 81); the
 //   downskin hatch (30) is exposed before the volume hatch (40).
 // - color: preview color only (no influence on the toolpath).
-// The downskin variants are bsid + 1 (101, 201, 301, 501).
+// The downskin variants are bsid + 1 (101, 121, 201, 301, 501).
 exports.VECTOR_TYPES = Object.freeze([
   //          key                    bsid family               ds     P[W] v[mm/s] order color
   make_entry('border_first',        100, 'border_first',     false, 150,  600, 80, [220,  50,  80]),
   make_entry('border_first_ds',     101, 'border_first',     true,  100,  900, 81, [240, 120,  60]),
   make_entry('blocked_path',        110, 'none',             false, 150,  600, 85, [200,   0, 200]),
+  make_entry('surface_pass',        120, 'surface_pass',     false, 150,  600, 86, [  0, 190, 220]),
+  make_entry('surface_pass_ds',     121, 'surface_pass',     true,  100,  900, 87, [110, 220, 240]),
   make_entry('border_following',    200, 'border_following', false, 180,  800, 70, [220,  20,  40]),
   make_entry('border_following_ds', 201, 'border_following', true,  100,  900, 71, [240, 150,  90]),
   make_entry('fill_contour',        300, 'fill_contour',     false, 200, 1000, 60, [255, 140,   0]),
